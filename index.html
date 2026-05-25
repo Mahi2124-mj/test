@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#c8102e">
+<title>Training Assessment Portal</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --red: #c8102e;
+    --red-dark: #a50d26;
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --border: #e0e0e0;
+    --text: #1a1a1a;
+    --muted: #666;
+    --faint: #999;
+    --section-html-bg: #fff0e6; --section-html-fg: #b34700;
+    --section-css-bg: #e8f0ff;  --section-css-fg: #1a4db3;
+    --section-js-bg: #fffbe6;   --section-js-fg: #7a5c00;
+    --section-py-bg: #eaf7f0;   --section-py-fg: #1a7a45;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* SCREENS */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: block; }
+
+  /* HEADER */
+  .header { background: var(--red); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 12px; }
+  .header-icon { width: 36px; height: 36px; background: rgba(255,255,255,0.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .header-logo { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+  .header-sub { font-size: 12px; opacity: 0.8; margin-top: 1px; }
+
+  /* CONTAINER */
+  .container { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+
+  /* CARDS */
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: var(--text); }
+
+  /* INSTRUCTIONS */
+  .instructions { padding-left: 0; list-style: none; }
+  .instructions li { font-size: 13px; color: var(--muted); margin-bottom: 8px; padding-left: 20px; position: relative; }
+  .instructions li::before { content: '•'; position: absolute; left: 6px; color: var(--red); font-weight: 700; }
+  .instructions li strong { color: var(--text); }
+
+  /* SECTION TAGS */
+  .sections-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .stag { font-size: 12px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .stag-html { background: var(--section-html-bg); color: var(--section-html-fg); }
+  .stag-css  { background: var(--section-css-bg);  color: var(--section-css-fg); }
+  .stag-js   { background: var(--section-js-bg);   color: var(--section-js-fg); }
+  .stag-py   { background: var(--section-py-bg);   color: var(--section-py-fg); }
+
+  /* FORM */
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 5px; }
+  .form-group input, .form-group select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 14px; color: var(--text); background: #fff; outline: none; transition: border 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--red); }
+
+  /* BUTTONS */
+  .btn-red { background: var(--red); color: #fff; border: none; border-radius: 8px; padding: 12px 24px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.2s; }
+  .btn-red:hover { background: var(--red-dark); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 8px; padding: 9px 16px; font-size: 13px; cursor: pointer; transition: background 0.15s; }
+  .btn-ghost:hover { background: #f0f0f0; }
+  .btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ERROR */
+  .err-msg { color: var(--red); font-size: 13px; margin-bottom: 10px; display: none; padding: 8px 12px; background: #fff5f5; border-radius: 6px; border: 1px solid #ffd0d0; }
+
+  /* TEST HEADER */
+  .test-topbar { background: var(--red); color: #fff; padding: 0 16px; display: flex; justify-content: space-between; align-items: center; height: 50px; position: sticky; top: 0; z-index: 100; }
+  .test-title { font-size: 14px; font-weight: 600; }
+  .timer-box { font-size: 16px; font-weight: 700; letter-spacing: 1.5px; font-variant-numeric: tabular-nums; }
+  .timer-box.warn { color: #ffdd00; }
+  .progress-wrap { height: 3px; background: rgba(255,255,255,0.25); }
+  .progress-fill { height: 3px; background: #fff; transition: width 0.4s; }
+
+  /* QUESTION */
+  .q-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .q-section-badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+  .q-counter { font-size: 12px; color: var(--faint); }
+  .q-text { font-size: 15px; font-weight: 500; line-height: 1.6; color: var(--text); margin-bottom: 16px; }
+  .q-text code { font-family: 'Courier New', monospace; background: #f0f0f0; padding: 2px 5px; border-radius: 4px; font-size: 13px; }
+
+  /* OPTIONS */
+  .options-list { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  .opt { display: flex; align-items: flex-start; gap: 11px; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: 9px; cursor: pointer; transition: all 0.15s; }
+  .opt:hover { border-color: #ccc; background: #fafafa; }
+  .opt.selected { border-color: var(--red); background: #fff5f6; }
+  .opt-circle { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .opt.selected .opt-circle { border-color: var(--red); background: var(--red); }
+  .opt.selected .opt-circle::after { content: ''; width: 7px; height: 7px; background: #fff; border-radius: 50%; }
+  .opt-text { font-size: 14px; color: var(--text); line-height: 1.5; }
+  .opt-key { font-weight: 600; color: var(--muted); margin-right: 3px; }
+
+  /* NAV ROW */
+  .nav-row { display: flex; gap: 8px; margin-top: 16px; }
+  .nav-row .btn-ghost { flex: 1; }
+
+  /* PALETTE */
+  .palette-toggle { background: rgba(255,255,255,0.15); color: #fff; border: 1px solid rgba(255,255,255,0.3); border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+  .palette-panel { display: none; }
+  .palette-panel.open { display: block; }
+  .palette-legend { display: flex; gap: 14px; margin-bottom: 10px; flex-wrap: wrap; }
+  .p-leg { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted); }
+  .p-dot { width: 12px; height: 12px; border-radius: 3px; }
+  .palette-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+  .pb { width: 100%; aspect-ratio: 1; border-radius: 5px; border: 1px solid var(--border); font-size: 10px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.1s; }
+  .pb.answered { background: var(--red); color: #fff; border-color: var(--red); }
+  .pb.current { background: #333; color: #fff; border-color: #333; }
+  .pb.unattempted { background: #f5f5f5; color: var(--muted); }
+  .ans-stat { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .ans-stat strong { color: var(--text); }
+
+  /* SUBMIT CONFIRM */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 14px; padding: 24px; max-width: 320px; width: 90%; }
+  .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 18px; }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns .btn-ghost { flex: 1; }
+  .modal-btns .btn-red { flex: 1; padding: 10px; }
+
+  /* RESULT */
+  .result-score-wrap { text-align: center; padding: 28px 20px 20px; }
+  .result-score { font-size: 64px; font-weight: 800; color: var(--red); line-height: 1; }
+  .result-total { font-size: 16px; color: var(--muted); margin-top: 2px; }
+  .result-status { font-size: 20px; font-weight: 700; margin-top: 10px; }
+  .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .rstat { background: #f8f8f8; border-radius: 9px; padding: 12px 10px; text-align: center; }
+  .rstat .rv { font-size: 22px; font-weight: 700; color: var(--text); }
+  .rstat .rl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .section-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .section-row:last-child { border-bottom: none; }
+  .section-pct-bar { height: 4px; border-radius: 2px; background: #eee; margin-top: 4px; overflow: hidden; }
+  .section-pct-fill { height: 4px; border-radius: 2px; background: var(--red); }
+
+  /* ADMIN */
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .admin-table th { text-align: left; padding: 9px 10px; border-bottom: 2px solid var(--border); color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .admin-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+  .badge-pass { background: var(--section-py-bg); color: var(--section-py-fg); }
+  .badge-fail { background: #fff0f2; color: var(--red-dark); }
+  .admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .astat { background: #f8f8f8; border-radius: 9px; padding: 12px 10px; text-align: center; }
+  .astat .av { font-size: 24px; font-weight: 700; color: var(--text); }
+  .astat .al { font-size: 11px; color: var(--muted); }
+
+  /* SUBMITTED */
+  .submitted-wrap { text-align: center; padding: 40px 20px; }
+  .submitted-icon { font-size: 56px; margin-bottom: 12px; }
+
+  @media (max-width: 480px) {
+    .palette-grid { grid-template-columns: repeat(8, 1fr); }
+    .admin-stats { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ========== LOGIN SCREEN ========== -->
+<div id="screen-login" class="screen active">
+  <div class="header">
+    <div class="header-icon">📋</div>
+    <div>
+      <div class="header-logo">Training Assessment Portal</div>
+      <div class="header-sub">HTML · CSS · JavaScript · Python Functions</div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <h2>📌 Test Instructions</h2>
+      <ul class="instructions">
+        <li><strong>Total Questions:</strong> 30 MCQ — 1 mark each</li>
+        <li><strong>Duration:</strong> 30 minutes</li>
+        <li>Sections: <strong>HTML (8) · CSS (7) · JavaScript (8) · Python Functions (7)</strong></li>
+        <li>Each candidate gets a <strong>unique question set</strong></li>
+        <li>Use Next / Previous to navigate between questions</li>
+        <li>Click <strong>Submit Test</strong> to save your result</li>
+        <li>Each Employee ID can submit the test <strong>only once</strong></li>
+      </ul>
+      <div class="sections-row" style="margin-top:14px;">
+        <span class="stag stag-html">HTML</span>
+        <span class="stag stag-css">CSS</span>
+        <span class="stag stag-js">JavaScript</span>
+        <span class="stag stag-py">Python Functions</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label>Full Name *</label>
+        <input id="inp-name" type="text" placeholder="Enter your full name" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Employee ID (1 – 30) *</label>
+        <input id="inp-empid" type="number" min="1" max="30" placeholder="e.g. 7" />
+      </div>
+      <div class="form-group">
+        <label>Department</label>
+        <select id="inp-dept">
+          <option value="">Select department</option>
+          <option>Engineering</option>
+          <option>Operations</option>
+          <option>Quality</option>
+          <option>Production</option>
+          <option>IT / Software</option>
+          <option>HR</option>
+          <option>Finance</option>
+        </select>
+      </div>
+      <div id="login-err" class="err-msg"></div>
+      <button class="btn-red" onclick="startTest()">Start Test →</button>
+    </div>
+
+    <p style="text-align:center;font-size:12px;color:var(--faint);margin-top:8px;">
+      <a href="#" onclick="showAdmin(true)" style="color:var(--faint);">Admin Panel</a>
+    </p>
+  </div>
+</div>
+
+<!-- ========== TEST SCREEN ========== -->
+<div id="screen-test" class="screen">
+  <div class="test-topbar">
+    <div class="test-title">Training Assessment</div>
+    <div class="timer-box" id="timer-display">30:00</div>
+    <button class="palette-toggle" onclick="togglePalette()">☰</button>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="prog-bar" style="width:0%"></div></div>
+
+  <div class="container">
+    <!-- Palette -->
+    <div class="card palette-panel" id="palette-panel">
+      <div class="palette-legend">
+        <div class="p-leg"><div class="p-dot" style="background:var(--red);"></div>Answered</div>
+        <div class="p-leg"><div class="p-dot" style="background:#333;"></div>Current</div>
+        <div class="p-leg"><div class="p-dot" style="background:#f5f5f5;border:1px solid #ddd;"></div>Not visited</div>
+      </div>
+      <div class="palette-grid" id="palette-grid"></div>
+      <div class="ans-stat">Answered: <strong id="ans-count">0</strong> / 30</div>
+    </div>
+
+    <!-- Question Card -->
+    <div class="card" id="q-card">
+      <div class="q-meta">
+        <span class="q-section-badge" id="q-section-badge"></span>
+        <span class="q-counter">Question <span id="q-num">1</span> of 30</span>
+      </div>
+      <div class="q-text" id="q-text">Loading…</div>
+      <ul class="options-list" id="q-options"></ul>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn-ghost" id="btn-prev" onclick="goQ(-1)">← Previous</button>
+      <button class="btn-ghost" onclick="clearAns()" style="flex:0.6;">Clear</button>
+      <button class="btn-ghost" id="btn-next" onclick="goQ(1)">Next →</button>
+    </div>
+
+    <div style="margin-top:14px;">
+      <button class="btn-red" onclick="openModal()">Submit Test</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== RESULT SCREEN ========== -->
+<div id="screen-result" class="screen">
+  <div class="header">
+    <div class="header-icon">✅</div>
+    <div>
+      <div class="header-logo">Test Submitted</div>
+      <div class="header-sub">Training Assessment · Result</div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card result-score-wrap">
+      <div class="result-score" id="res-score">0</div>
+      <div class="result-total">out of 30</div>
+      <div class="result-status" id="res-status"></div>
+    </div>
+
+    <div class="card">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:4px;">Candidate</div>
+      <div style="font-size:15px;font-weight:600;" id="res-name"></div>
+      <div style="font-size:13px;color:var(--muted);margin-top:2px;" id="res-info"></div>
+      <div class="result-grid" style="margin-top:16px;">
+        <div class="rstat"><div class="rv" id="res-pct"></div><div class="rl">Percentage</div></div>
+        <div class="rstat"><div class="rv" id="res-correct" style="color:#1a7a45;"></div><div class="rl">Correct</div></div>
+        <div class="rstat"><div class="rv" id="res-wrong" style="color:#c8102e;"></div><div class="rl">Wrong</div></div>
+        <div class="rstat"><div class="rv" id="res-unattempted"></div><div class="rl">Unattempted</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Section-wise Performance</h2>
+      <div id="section-breakdown"></div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:4px;">
+      <button class="btn-ghost" style="flex:1;" onclick="showAdmin(false)">View Admin Panel</button>
+      <button class="btn-ghost" style="flex:1;" onclick="showScreen('screen-login')">New Candidate</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ADMIN SCREEN ========== -->
+<div id="screen-admin" class="screen">
+  <div class="header">
+    <div class="header-icon">📊</div>
+    <div>
+      <div class="header-logo">Admin Panel</div>
+      <div class="header-sub">All Candidate Results</div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <div class="admin-stats">
+        <div class="astat"><div class="av" id="adm-total">0</div><div class="al">Appeared</div></div>
+        <div class="astat"><div class="av" id="adm-pass" style="color:#1a7a45;">0</div><div class="al">Passed</div></div>
+        <div class="astat"><div class="av" id="adm-avg">—</div><div class="al">Avg Score</div></div>
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto;">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>ID</th>
+            <th>Dept</th>
+            <th>Score</th>
+            <th>%</th>
+            <th>Status</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="admin-tbody"></tbody>
+      </table>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-ghost" style="flex:1;" onclick="showScreen('screen-login')">← Back</button>
+      <button class="btn-ghost" style="flex:1;" onclick="exportCSV()">Export CSV</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MODAL ========== -->
+<div class="modal-overlay" id="modal-confirm">
+  <div class="modal">
+    <h3>Submit Test?</h3>
+    <p id="modal-msg">You have answered <strong id="modal-ans">0</strong> out of 30 questions.<br>Once submitted, you cannot change your answers.</p>
+    <div class="modal-btns">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn-red" onclick="submitTest()">Yes, Submit</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  QUESTION BANK
+// ============================================================
+const QB = {
+  html: [
+    {q:"What does HTML stand for?", o:["HyperText Markup Language","HighText Machine Language","HyperText and links Markup Language","Hyper Transfer Markup Language"], a:0},
+    {q:"Which tag is used to define an internal style sheet?", o:["<css>","<script>","<style>","<head>"], a:2},
+    {q:"Which attribute specifies a unique id for an HTML element?", o:["class","name","id","key"], a:2},
+    {q:"What is the correct HTML element for inserting a line break?", o:["<break>","<lb>","<br>","<newline>"], a:2},
+    {q:"Which HTML tag is used to define an unordered list?", o:["<ol>","<li>","<list>","<ul>"], a:3},
+    {q:"The <canvas> element in HTML is used to:", o:["Embed video","Draw graphics via JavaScript","Add CSS styles","Create forms"], a:1},
+    {q:"Which input type creates a checkbox?", o:["type='check'","type='checkbox'","type='tick'","type='box'"], a:1},
+    {q:"What does <meta charset='UTF-8'> do?", o:["Sets page title","Defines character encoding","Links CSS file","Sets viewport width"], a:1},
+    {q:"Which HTML element defines navigation links?", o:["<nav>","<section>","<header>","<link>"], a:0},
+    {q:"What is the purpose of the <figure> tag?", o:["Display a form","Group media content with a caption","Create a table","Embed JavaScript"], a:1},
+    {q:"Which attribute is used to make an input field mandatory?", o:["validate","required","must","check"], a:1},
+    {q:"What is the correct HTML for creating a hyperlink?", o:["<a href='url'>Link</a>","<link='url'>Link</link>","<hyperlink url='url'>","<a url='url'>Link</a>"], a:0},
+    {q:"Which tag is used for the largest heading?", o:["<h6>","<h1>","<heading>","<head>"], a:1},
+    {q:"The HTML <abbr> tag is used for:", o:["Bold text","Abbreviations and acronyms","Postal addresses","Audio content"], a:1},
+    {q:"What is the correct way to comment in HTML?", o:["// comment","/* comment */","<!-- comment -->","<! comment>"], a:2},
+    {q:"Which HTML5 element is used to play audio files?", o:["<media>","<sound>","<audio>","<mp3>"], a:2},
+    {q:"What does the 'defer' attribute on a <script> tag do?", o:["Loads script first","Executes script after HTML parsing","Blocks rendering","Loads asynchronously"], a:1},
+    {q:"Which tag semantically marks the footer of a page or section?", o:["<bottom>","<footer>","<end>","<section-end>"], a:1},
+    {q:"What is the correct semantic HTML element for bold important text?", o:["<b>","<bold>","<strong>","<em>"], a:2},
+    {q:"Which attribute provides alternative text for an image?", o:["title","src","alt","desc"], a:2},
+    {q:"What does the <datalist> element provide?", o:["A dropdown table","Autocomplete suggestions for input","A static form","A data display"], a:1},
+    {q:"The 'placeholder' attribute in <input> does what?", o:["Sets the default value","Shows hint text inside the field","Validates the input","Disables the input"], a:1},
+    {q:"Which HTML tag creates a table row?", o:["<td>","<th>","<tr>","<row>"], a:2},
+    {q:"What does <html lang='en'> declare?", o:["Character set","Browser rendering mode","Document language","Text encoding"], a:2},
+  ],
+  css: [
+    {q:"Which CSS property changes the text color?", o:["font-color","text-color","color","foreground"], a:2},
+    {q:"What does 'box-sizing: border-box' mean?", o:["Excludes padding from total width","Includes padding and border in total width","Adds margin to width","Resets the box model"], a:1},
+    {q:"Which CSS unit is relative to the root element's font size?", o:["em","px","rem","vh"], a:2},
+    {q:"What does 'display: flex' enable?", o:["Creates a block element","Flexbox layout for children","Hides the element","Floats the element"], a:1},
+    {q:"How do you select all elements with class 'box'?", o:["#box",".box","box","*box"], a:1},
+    {q:"Which CSS property controls the outer space around an element?", o:["padding","border","margin","gap"], a:2},
+    {q:"What does z-index control?", o:["Element zoom level","Stacking order on z-axis","Opacity level","Layer blur"], a:1},
+    {q:"Which pseudo-class targets an element when hovered?", o:[":focus",":hover",":active",":visited"], a:1},
+    {q:"What is the default value of the 'position' property in CSS?", o:["absolute","fixed","relative","static"], a:3},
+    {q:"Which CSS property controls font weight?", o:["text-weight","font-bold","font-weight","bold"], a:2},
+    {q:"CSS Grid: what does 'grid-template-columns: repeat(3, 1fr)' create?", o:["3 equal rows","3 equal-width columns","3 fixed-size columns","Auto-sized columns"], a:1},
+    {q:"Which CSS property adds rounded corners to an element?", o:["corner-radius","border-radius","round-corner","box-radius"], a:1},
+    {q:"How do you select all <p> elements that are descendants of <div>?", o:["div + p","div, p","div > p","div p"], a:3},
+    {q:"What does 'opacity: 0' do to an element?", o:["Hides element and removes from flow","Makes element invisible but keeps its space","Deletes the element","Reduces brightness only"], a:1},
+    {q:"Which CSS property controls whether flex items wrap?", o:["flex-flow","flex-wrap","flex-direction","flex-grow"], a:1},
+    {q:"What does 'position: sticky' do?", o:["Fixes element to the viewport always","Element sticks at a scroll threshold","Behaves same as relative","Behaves same as fixed"], a:1},
+    {q:"How do you import an external font in CSS?", o:["<link rel='font'>","@import url(...)","font-src: url(...)","Only via @font-face"], a:1},
+    {q:"Which CSS property sets a background image?", o:["background-img","bg-image","background-image","image-url"], a:2},
+    {q:"What is the correct CSS specificity order from low to high?", o:["element, class, id","id, class, element","class, id, element","element, id, class"], a:0},
+    {q:"Which shorthand sets padding as: top right bottom left?", o:["padding: top right bottom left","padding: top bottom left right","padding: left right top bottom","padding: top left right bottom"], a:0},
+    {q:"What does 'overflow: hidden' do?", o:["Shows a scrollbar","Clips content that overflows","Expands the element","Wraps the content"], a:1},
+    {q:"Which CSS pseudo-class targets the first child of its parent?", o:[":first","first-child","::first-child",":first-child"], a:3},
+    {q:"Which value of 'display' removes an element from the layout flow?", o:["hidden","none","invisible","collapse"], a:1},
+    {q:"Which CSS property controls the space between individual letters?", o:["word-spacing","text-indent","letter-spacing","char-gap"], a:2},
+  ],
+  js: [
+    {q:"Which array method adds an element to the end?", o:["unshift()","push()","append()","add()"], a:1},
+    {q:"What does '===' compare in JavaScript?", o:["Value only","Type only","Both value and type","Reference only"], a:2},
+    {q:"Which keyword declares a block-scoped variable?", o:["var","function","let","global"], a:2},
+    {q:"What does 'typeof null' return in JavaScript?", o:["'null'","'undefined'","'object'","'boolean'"], a:2},
+    {q:"Which array method returns a new array with each element transformed?", o:["filter()","reduce()","map()","find()"], a:2},
+    {q:"What is a closure in JavaScript?", o:["A function with no return value","A function that accesses variables from its outer scope","An async function","A module export"], a:1},
+    {q:"What does JSON.stringify() do?", o:["Parses a JSON string to an object","Converts a JS object to a JSON string","Validates JSON syntax","Formats JSON for display"], a:1},
+    {q:"Which event fires when the DOM is fully parsed?", o:["window.onload","DOMContentLoaded","document.ready","pageload"], a:1},
+    {q:"What does Array.isArray([]) return?", o:["false","undefined","null","true"], a:3},
+    {q:"Which method removes and returns the last element of an array?", o:["shift()","splice()","pop()","remove()"], a:2},
+    {q:"What is the output of: console.log(0.1 + 0.2 === 0.3)?", o:["true","1","false","undefined"], a:2},
+    {q:"Which keywords are used for error handling in JavaScript?", o:["catch/throw","try/catch","error/handle","try/except"], a:1},
+    {q:"What does Promise.all() do?", o:["Runs promises sequentially","Resolves when ALL promises resolve","Returns the first resolved","Returns the fastest"], a:1},
+    {q:"What does the spread operator '...' do?", o:["Declares rest parameters only","Spreads iterable elements into a list","Copies objects by reference","Creates a generator"], a:1},
+    {q:"Which method checks if an array contains a value, returning true/false?", o:["find()","includes()","indexOf()","has()"], a:1},
+    {q:"What is the result of: NaN === NaN in JavaScript?", o:["true","undefined","null","false"], a:3},
+    {q:"Which JS string method converts text to uppercase?", o:["toUpperCase()","uppercase()","toUpper()","stringUp()"], a:0},
+    {q:"What does Object.keys(obj) return?", o:["Array of values","Array of entries","Array of keys","Object length"], a:2},
+    {q:"Which loop is used to iterate over an object's enumerable keys?", o:["for...of","for...in","forEach","while"], a:1},
+    {q:"What is the output of: typeof function(){}?", o:["'object'","'undefined'","'function'","'method'"], a:2},
+    {q:"Which array method flattens nested arrays by one level?", o:["flat()","flatten()","reduce()","concat()"], a:0},
+    {q:"What does localStorage.setItem() do?", o:["Sets session-only data","Stores data persistently in the browser","Stores a cookie","Creates a database record"], a:1},
+    {q:"Which operator returns a default value when the left side is null or undefined?", o:["||","??","&&","!"], a:1},
+    {q:"What does event.preventDefault() do?", o:["Stops event bubbling","Prevents the default browser behavior","Removes the event listener","Cancels a setTimeout"], a:1},
+  ],
+  py: [
+    {q:"In Python, how do you define a function?", o:["function myFunc():","fun myFunc():","def myFunc():","define myFunc():"], a:2},
+    {q:"What does the 'return' keyword do in a Python function?", o:["Prints the value to console","Exits the current loop","Returns a value and exits the function","Calls another function"], a:2},
+    {q:"What is the output of: def f(x): return x*2 \\n print(f(5))?", o:["5","25","10","Error"], a:2},
+    {q:"Which built-in function returns the number of items in a list?", o:["size()","count()","length()","len()"], a:3},
+    {q:"What does *args in a function definition allow?", o:["Keyword arguments only","Any number of positional arguments","A single optional argument","Named arguments only"], a:1},
+    {q:"What is a lambda function in Python?", o:["A class method","A multi-line named function","An anonymous single-expression function","A recursive function"], a:2},
+    {q:"What does 'def f(a, b=10)' mean?", o:["Both arguments are required","'b' has a default value of 10","'a' is optional","This is invalid syntax"], a:1},
+    {q:"What is the output of: list(map(lambda x: x**2, [1,2,3]))?", o:["[1,4,9]","[2,4,6]","[1,2,3]","[0,1,2]"], a:0},
+    {q:"Which built-in function applies a function to every item in an iterable?", o:["apply()","filter()","map()","reduce()"], a:2},
+    {q:"What does 'return None' explicitly do in a Python function?", o:["Returns the integer 0","Raises a TypeError","Returns the None value","Exits the entire program"], a:2},
+    {q:"How do you correctly call a function named 'greet' with argument 'Alice'?", o:["greet[Alice]","call greet('Alice')","greet('Alice')","greet->('Alice')"], a:2},
+    {q:"What does the 'global' keyword do inside a function?", o:["Creates a new local variable","Reads from the local scope only","Allows modification of a global variable","Imports an external module"], a:2},
+    {q:"What is recursion in Python?", o:["A loop using while","A function that calls itself","Importing modules recursively","A list comprehension technique"], a:1},
+    {q:"What does filter(func, iterable) return?", o:["All items modified by func","Items for which func returns True","All mapped items","A sorted list"], a:1},
+    {q:"What does **kwargs allow in a function definition?", o:["Any number of positional arguments","A variable number of keyword arguments","Default parameter values","Type hints for arguments"], a:1},
+    {q:"What is the output of: def add(a,b): return a+b \\n print(add(3,4))?", o:["34","7","Error","None"], a:1},
+    {q:"Which special method is automatically called when a Python class is instantiated?", o:["__start__()","__create__()","__init__()","__new__()"], a:2},
+    {q:"What does the built-in sorted() function return when applied to a list?", o:["Sorts the list in-place and returns None","Returns a new sorted list","Returns sorted indices","Returns None always"], a:1},
+    {q:"How do you return multiple values from a Python function?", o:["It is not possible","Using a list only","Return them as a tuple (a, b)","Using global variables"], a:2},
+    {q:"What is a generator function in Python?", o:["Uses return to produce a list","Uses yield to lazily produce values one at a time","A class with __iter__ method","A variant of lambda"], a:1},
+    {q:"What does isinstance(x, int) do?", o:["Converts x to an integer","Checks if x is an instance of int","Returns the integer value of x","Compares two integers"], a:1},
+    {q:"Which Python module provides mathematical functions like sqrt() and log()?", o:["numpy","math","calc","numbers"], a:1},
+    {q:"What is the output of: print(list(range(0, 10, 3)))?", o:["[0,3,6,9]","[0,3,6,9,12]","[3,6,9]","[0,1,2,3]"], a:0},
+    {q:"What does zip([1,2],[3,4]) produce?", o:["[1,2,3,4]","[(1,3),(2,4)]","[[1,3],[2,4]]","An error"], a:1},
+  ]
+};
+
+// ============================================================
+//  SEEDED RNG & QUESTION GENERATOR
+// ============================================================
+function seededRng(seed) {
+  let s = seed;
+  return function() { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+
+function shuffleWithRng(arr, rng) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function generateSet(empId) {
+  const rng1 = seededRng(empId * 7919 + 1234);
+  const pickN = (pool, n) => shuffleWithRng(pool.map((_,i)=>i), rng1).slice(0, n);
+  const htmlIdx = pickN(QB.html, 8);
+  const cssIdx  = pickN(QB.css, 7);
+  const jsIdx   = pickN(QB.js, 8);
+  const pyIdx   = pickN(QB.py, 7);
+  let questions = [
+    ...htmlIdx.map(i => ({...QB.html[i], section:'HTML'})),
+    ...cssIdx.map(i  => ({...QB.css[i],  section:'CSS'})),
+    ...jsIdx.map(i   => ({...QB.js[i],   section:'JavaScript'})),
+    ...pyIdx.map(i   => ({...QB.py[i],   section:'Python Functions'})),
+  ];
+  const rng2 = seededRng(empId * 3571 + 8899);
+  return shuffleWithRng(questions, rng2);
+}
+
+// ============================================================
+//  STATE
+// ============================================================
+let state = { name:'', empId:0, dept:'', questions:[], answers:[], current:0, timerLeft:1800, timerInterval:null, submitted:false };
+const results = {};
+
+// ============================================================
+//  SCREENS
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ============================================================
+//  LOGIN
+// ============================================================
+function showErr(msg) {
+  const el = document.getElementById('login-err');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+function startTest() {
+  const name = document.getElementById('inp-name').value.trim();
+  const empId = parseInt(document.getElementById('inp-empid').value);
+  const dept = document.getElementById('inp-dept').value;
+  document.getElementById('login-err').style.display = 'none';
+  if (!name) return showErr('Please enter your full name.');
+  if (!empId || empId < 1 || empId > 30) return showErr('Employee ID must be between 1 and 30.');
+  if (results[empId]) return showErr('Employee ID ' + empId + ' has already submitted the test.');
+  state = { name, empId, dept: dept||'—', questions: generateSet(empId), answers: new Array(30).fill(-1), current: 0, timerLeft: 1800, submitted: false };
+  buildPalette();
+  renderQ();
+  showScreen('screen-test');
+  startTimer();
+}
+
+// ============================================================
+//  RENDER QUESTION
+// ============================================================
+function sectionClass(s) {
+  return s==='HTML'?'stag-html': s==='CSS'?'stag-css': s==='JavaScript'?'stag-js': 'stag-py';
+}
+
+function renderQ() {
+  const q = state.questions[state.current];
+  const badge = document.getElementById('q-section-badge');
+  badge.textContent = q.section;
+  badge.className = 'q-section-badge stag ' + sectionClass(q.section);
+  document.getElementById('q-num').textContent = state.current + 1;
+  document.getElementById('q-text').innerHTML = q.q;
+  const ol = document.getElementById('q-options');
+  ol.innerHTML = '';
+  const keys = ['A','B','C','D'];
+  q.o.forEach((opt, i) => {
+    const li = document.createElement('li');
+    li.className = 'opt' + (state.answers[state.current] === i ? ' selected' : '');
+    li.innerHTML = `<div class="opt-circle"></div><span class="opt-text"><span class="opt-key">${keys[i]}.</span> ${opt}</span>`;
+    li.onclick = () => selectAns(i);
+    ol.appendChild(li);
+  });
+  document.getElementById('prog-bar').style.width = Math.round((state.current / 30) * 100) + '%';
+  document.getElementById('btn-prev').disabled = state.current === 0;
+  document.getElementById('btn-next').disabled = state.current === 29;
+  updatePalette();
+  updateAnsCount();
+}
+
+function selectAns(i) { state.answers[state.current] = i; renderQ(); }
+function clearAns() { state.answers[state.current] = -1; renderQ(); }
+function goQ(dir) { const n = state.current + dir; if (n >= 0 && n < 30) { state.current = n; renderQ(); } }
+
+// ============================================================
+//  PALETTE
+// ============================================================
+function buildPalette() {
+  const g = document.getElementById('palette-grid'); g.innerHTML = '';
+  for (let i = 0; i < 30; i++) {
+    const b = document.createElement('div');
+    b.className = 'pb unattempted'; b.textContent = i + 1;
+    b.onclick = () => { state.current = i; renderQ(); };
+    g.appendChild(b);
+  }
+}
+
+function updatePalette() {
+  document.querySelectorAll('.pb').forEach((b, i) => {
+    b.className = 'pb ' + (i === state.current ? 'current' : state.answers[i] !== -1 ? 'answered' : 'unattempted');
+  });
+}
+
+function updateAnsCount() {
+  document.getElementById('ans-count').textContent = state.answers.filter(a => a !== -1).length;
+}
+
+function togglePalette() {
+  document.getElementById('palette-panel').classList.toggle('open');
+}
+
+// ============================================================
+//  TIMER
+// ============================================================
+function startTimer() {
+  clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(() => {
+    state.timerLeft--;
+    const m = Math.floor(state.timerLeft / 60), s = state.timerLeft % 60;
+    const el = document.getElementById('timer-display');
+    el.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    el.className = 'timer-box' + (state.timerLeft <= 300 ? ' warn' : '');
+    if (state.timerLeft <= 0) { clearInterval(state.timerInterval); submitTest(); }
+  }, 1000);
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+function openModal() {
+  document.getElementById('modal-ans').textContent = state.answers.filter(a => a !== -1).length;
+  document.getElementById('modal-confirm').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-confirm').classList.remove('open'); }
+
+// ============================================================
+//  SUBMIT
+// ============================================================
+function submitTest() {
+  if (state.submitted) return;
+  state.submitted = true;
+  clearInterval(state.timerInterval);
+  closeModal();
+  let correct = 0, wrong = 0, unattempted = 0;
+  const sScore = { HTML:{c:0,t:8}, CSS:{c:0,t:7}, JavaScript:{c:0,t:8}, 'Python Functions':{c:0,t:7} };
+  state.questions.forEach((q, i) => {
+    const a = state.answers[i];
+    if (a === -1) unattempted++;
+    else if (a === q.a) { correct++; sScore[q.section].c++; }
+    else wrong++;
+  });
+  const pct = Math.round((correct / 30) * 100);
+  const pass = pct >= 60;
+  const now = new Date();
+  results[state.empId] = { name:state.name, empId:state.empId, dept:state.dept, score:correct, pct, pass, time: now.toLocaleTimeString() };
+
+  document.getElementById('res-score').textContent = correct;
+  document.getElementById('res-name').textContent = state.name;
+  document.getElementById('res-info').textContent = 'Employee ID: ' + state.empId + '  ·  ' + state.dept + '  ·  ' + now.toLocaleString();
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent = wrong;
+  document.getElementById('res-unattempted').textContent = unattempted;
+  const statusEl = document.getElementById('res-status');
+  statusEl.textContent = pass ? '✓ Pass' : '✗ Fail';
+  statusEl.style.color = pass ? '#1a7a45' : '#c8102e';
+
+  const sb = document.getElementById('section-breakdown');
+  sb.innerHTML = '';
+  ['HTML','CSS','JavaScript','Python Functions'].forEach(s => {
+    const sc = sScore[s];
+    const spct = Math.round((sc.c / sc.t) * 100);
+    sb.innerHTML += `
+      <div class="section-row">
+        <div>
+          <span class="stag ${sectionClass(s)}">${s}</span>
+          <div class="section-pct-bar" style="width:140px;margin-top:5px;"><div class="section-pct-fill" style="width:${spct}%"></div></div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:15px;font-weight:700;">${sc.c}/${sc.t}</div>
+          <div style="font-size:12px;color:var(--muted);">${spct}%</div>
+        </div>
+      </div>`;
+  });
+  showScreen('screen-result');
+}
+
+// ============================================================
+//  ADMIN
+// ============================================================
+function showAdmin(fromLogin) {
+  const list = Object.values(results);
+  document.getElementById('adm-total').textContent = list.length;
+  document.getElementById('adm-pass').textContent = list.filter(r => r.pass).length;
+  document.getElementById('adm-avg').textContent = list.length ? (list.reduce((s,r)=>s+r.score,0)/list.length).toFixed(1) : '—';
+  const tbody = document.getElementById('admin-tbody');
+  tbody.innerHTML = '';
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--faint);padding:20px;">No submissions yet.</td></tr>';
+  } else {
+    list.forEach((r, i) => {
+      tbody.innerHTML += `<tr>
+        <td>${i+1}</td>
+        <td><strong>${r.name}</strong></td>
+        <td>${r.empId}</td>
+        <td>${r.dept}</td>
+        <td><strong>${r.score}/30</strong></td>
+        <td>${r.pct}%</td>
+        <td><span class="badge ${r.pass?'badge-pass':'badge-fail'}">${r.pass?'Pass':'Fail'}</span></td>
+        <td style="color:var(--muted);font-size:12px;">${r.time}</td>
+      </tr>`;
+    });
+  }
+  showScreen('screen-admin');
+}
+
+function exportCSV() {
+  const list = Object.values(results);
+  if (!list.length) return alert('No data to export yet.');
+  let csv = 'Sr,Name,Employee ID,Department,Score,Percentage,Status,Time\n';
+  list.forEach((r,i) => {
+    csv += `${i+1},"${r.name}",${r.empId},"${r.dept}",${r.score}/30,${r.pct}%,${r.pass?'Pass':'Fail'},"${r.time}"\n`;
+  });
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'assessment_results.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
